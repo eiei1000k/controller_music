@@ -10,11 +10,19 @@ PRO_CONTROLLER_PRODUCT_ID = 0x2009
 NEUTRAL_RUMBLE = bytes([0x00, 0x01, 0x40, 0x40])
 
 
+def _device_sort_key(info):
+    path = info.get("path")
+    if isinstance(path, bytes):
+        return path.decode(errors="ignore")
+    return str(path or "")
+
+
 def list_supported_devices():
     devices = []
     for d in hid.enumerate():
         vendor_id = d.get("vendor_id")
         product_id = d.get("product_id")
+
         if vendor_id == NINTENDO_VENDOR_ID and product_id in {
             JOYCON_L_PRODUCT_ID,
             JOYCON_R_PRODUCT_ID,
@@ -29,6 +37,7 @@ def list_supported_devices():
         if "joy-con" in product_name or ("nintendo" in manufacturer and "controller" in product_name):
             devices.append(d)
 
+    devices.sort(key=_device_sort_key)
     return devices
 
 
@@ -53,28 +62,32 @@ def classify_device(info):
     return "U"
 
 
-def find_joycon_pair():
-    devices = list_supported_devices()
-    left = None
-    right = None
+def discover_devices():
+    raw_devices = list_supported_devices()
 
-    for d in devices:
-        side = classify_device(d)
-        if side == "L" and left is None:
-            left = d
-        elif side == "R" and right is None:
-            right = d
+    grouped = {
+        "L": [],
+        "R": [],
+        "P": [],
+        "U": [],
+    }
 
-    if left is None or right is None:
-        names = []
-        for d in devices:
-            product = d.get("product_string") or "Unknown"
-            manufacturer = d.get("manufacturer_string") or "Unknown"
-            names.append(f"{manufacturer} / {product}")
-        detail = "\n".join(names) if names else "候補デバイスなし"
-        raise RuntimeError(f"Joy-Con(L) と Joy-Con(R) の両方が見つかりません\n{detail}")
+    for info in raw_devices:
+        grouped[classify_device(info)].append(info)
 
-    return {"L": left, "R": right}
+    discovered = []
+
+    for side in ("L", "R", "P", "U"):
+        for index, info in enumerate(grouped[side], start=1):
+            logical_name = f"{side}{index}"
+            discovered.append({
+                "logical_name": logical_name,
+                "side": side,
+                "info": info,
+            })
+
+    discovered.sort(key=lambda x: x["logical_name"])
+    return discovered
 
 
 def fit_freq(freq):
@@ -120,7 +133,8 @@ def encode_rumble(freq, amp):
 
 
 class JoyConDevice:
-    def __init__(self, device_info, side):
+    def __init__(self, logical_name, device_info, side):
+        self.logical_name = logical_name
         self.device_info = device_info
         self.side = side
         self.dev = hid.device()
@@ -175,3 +189,37 @@ class JoyConDevice:
 
     def stop(self):
         self.rumble(NEUTRAL_RUMBLE)
+
+
+def open_devices(required_names=None):
+    discovered = discover_devices()
+    available = {item["logical_name"]: item for item in discovered}
+
+    if required_names is None:
+        target_names = list(available.keys())
+    else:
+        target_names = list(required_names)
+        missing = [name for name in target_names if name not in available]
+        if missing:
+            found = ", ".join(sorted(available.keys())) if available else "なし"
+            missing_text = ", ".join(sorted(missing))
+            raise RuntimeError(f"必要なデバイスが見つかりません: {missing_text}\n認識済み: {found}")
+
+    devices = {}
+    opened = []
+
+    try:
+        for name in target_names:
+            item = available[name]
+            device = JoyConDevice(name, item["info"], item["side"])
+            device.enable_vibration()
+            devices[name] = device
+            opened.append(device)
+        return devices
+    except Exception:
+        for device in opened:
+            try:
+                device.close()
+            except Exception:
+                pass
+        raise
