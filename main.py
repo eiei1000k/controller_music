@@ -7,19 +7,48 @@ from music_engine import get_required_device_names, load_song, play_song
 
 def resolve_song_path(song_arg):
     path = Path(song_arg)
+    project_dir = Path(__file__).resolve().parent
+    songs_dir = project_dir / "songs"
 
-    if path.is_dir():
-        json_files = sorted(path.glob("*.json"))
-        if len(json_files) == 1:
-            return json_files[0]
-        if len(json_files) == 0:
-            raise FileNotFoundError(f"フォルダ内に json が見つかりません: {path}")
-        raise RuntimeError(f"フォルダ内に json が複数あります。対象を明示してください: {path}")
+    def resolve_from_candidate(candidate):
+        if candidate.is_dir():
+            json_files = sorted(candidate.glob("*.json"))
+            if len(json_files) == 1:
+                return json_files[0]
+            if len(json_files) == 0:
+                raise FileNotFoundError(f"フォルダ内に json が見つかりません: {candidate}")
+            raise RuntimeError(f"フォルダ内に json が複数あります。対象を明示してください: {candidate}")
 
-    if path.exists():
-        return path
+        if candidate.exists():
+            return candidate
 
-    raise FileNotFoundError(f"曲データが見つかりません: {path}")
+        return None
+
+    candidates = []
+    if path.is_absolute():
+        candidates.append(path)
+    else:
+        candidates.extend([
+            Path.cwd() / path,
+            project_dir / path,
+            songs_dir / path,
+        ])
+
+    seen = set()
+    for candidate in candidates:
+        normalized = str(candidate.resolve(strict=False))
+        if normalized in seen:
+            continue
+        seen.add(normalized)
+
+        resolved = resolve_from_candidate(candidate)
+        if resolved is not None:
+            return resolved
+
+    raise FileNotFoundError(
+        "曲データが見つかりません: "
+        f"{song_arg} (探索先: {', '.join(str(c) for c in candidates)})"
+    )
 
 
 def print_devices():
@@ -45,7 +74,7 @@ def close_devices(devices):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("song", nargs="?", default="songs")
+    parser.add_argument("song", nargs="?", default="songs/notes_test.json")
     parser.add_argument("--tick", type=float, default=0.005)
     parser.add_argument("--retrigger-gap", type=float, default=0.003)
     parser.add_argument("--sustain-refresh-ticks", type=int, default=3)

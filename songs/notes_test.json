@@ -4,12 +4,12 @@
   "division": 4,
   "default_amp": 0.18,
   "assignment": {
-    "pair_1": ["L", "R"]
+    "pair_1": ["L1", "R1"]
   },
   "tracks": [
     {
       "name": "left_part",
-      "device": "L",
+      "device": "L1",
       "amp": 0.18,
       "notes": [
         { "note": "C4", "length": 1 },
@@ -23,7 +23,7 @@
     },
     {
       "name": "right_part",
-      "device": "R",
+      "device": "R1",
       "amp": 0.18,
       "notes": [
         { "note": "E4", "length": 1 },
