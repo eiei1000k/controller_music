@@ -1,0 +1,19 @@
+{
+  "title": "hybrid_test",
+  "bpm": 120,
+  "division": 4,
+  "tracks": [
+    {
+      "device": "L1",
+      "sequence": "C4:1 D4:1 E4:1 G4:1"
+    },
+    {
+      "device": "R1",
+      "sequence": "E4:1 F4:1 G4:1 C5:1"
+    },
+    {
+      "device": "P1",
+      "sequence": "K:1 H:0.5 S:1 H:0.5"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "title": "multi_test",
+  "bpm": 132,
+  "division": 4,
+  "default_amp": 0.18,
+  "amp_compensation": true,
+  "tracks": [
+    {
+      "name": "melody_1",
+      "device": "L1",
+      "sequence_file": "multi_test_L1.seq"
+    },
+    {
+      "name": "melody_2",
+      "device": "R1",
+      "sequence_file": "multi_test_R1.seq"
+    },
+    {
+      "name": "bass",
+      "device": "L2",
+      "sequence_file": "multi_test_L2.seq"
+    },
+    {
+      "name": "drums",
+      "device": "R2",
+      "sequence_file": "multi_test_R2.seq"
+    }
+  ]
+}

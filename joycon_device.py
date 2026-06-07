@@ -1,50 +1,6 @@
-import importlib.util
 import math
-import sys
 import time
-from pathlib import Path
-from typing import Any, cast
-
-
-def _load_hid_binary_extension():
-    for entry in sys.path:
-        if not entry:
-            continue
-
-        base = Path(entry)
-        if not base.exists() or not base.is_dir():
-            continue
-
-        for candidate in sorted(base.glob("hid*.pyd")):
-            sys.modules.pop("hid", None)
-            spec = importlib.util.spec_from_file_location("hid", candidate)
-            if spec is None or spec.loader is None:
-                continue
-
-            module = importlib.util.module_from_spec(spec)
-            sys.modules["hid"] = module
-            spec.loader.exec_module(module)
-            return module
-
-    return None
-
-
-def _load_hid_module():
-    try:
-        import hid as hid_module
-
-        return hid_module
-    except ImportError as exc:
-        hid_module = _load_hid_binary_extension()
-        if hid_module is not None:
-            return hid_module
-
-        raise ImportError(
-            "hid を読み込めませんでした。競合する hid パッケージを削除し、hidapi をインストールしてください: pip uninstall hid ; pip install hidapi"
-        ) from exc
-
-
-hid = cast(Any, _load_hid_module())
+import hid
 
 NINTENDO_VENDOR_ID = 0x057E
 JOYCON_L_PRODUCT_ID = 0x2006
@@ -54,23 +10,11 @@ PRO_CONTROLLER_PRODUCT_ID = 0x2009
 NEUTRAL_RUMBLE = bytes([0x00, 0x01, 0x40, 0x40])
 
 
-def create_hid_device() -> Any:
-    if hasattr(hid, "device"):
-        return hid.device()
-    if hasattr(hid, "Device"):
-        return hid.Device()
-
-    raise AttributeError("hid モジュールに device / Device がありません")
-
-
 def _device_sort_key(info):
-    return (
-        int(info.get("vendor_id") or 0),
-        int(info.get("product_id") or 0),
-        str(info.get("product_string") or ""),
-        str(info.get("manufacturer_string") or ""),
-        str(info.get("path") or ""),
-    )
+    path = info.get("path")
+    if isinstance(path, bytes):
+        return path.decode(errors="ignore")
+    return str(path or "")
 
 
 def list_supported_devices():
@@ -193,7 +137,7 @@ class JoyConDevice:
         self.logical_name = logical_name
         self.device_info = device_info
         self.side = side
-        self.dev: Any = create_hid_device()
+        self.dev = hid.device()
         self.dev.open_path(device_info["path"])
         self.packet_number = 0
 
@@ -251,31 +195,10 @@ def open_devices(required_names=None):
     discovered = discover_devices()
     available = {item["logical_name"]: item for item in discovered}
 
-    def resolve_target_name(requested_name):
-        if requested_name in available:
-            return requested_name
-
-        shorthand_map = {
-            "L": "L1",
-            "R": "R1",
-            "P": "P1",
-            "U": "U1",
-        }
-
-        mapped_name = shorthand_map.get(requested_name)
-        if mapped_name in available:
-            return mapped_name
-
-        for item in discovered:
-            if item["side"] == requested_name:
-                return item["logical_name"]
-
-        return requested_name
-
     if required_names is None:
         target_names = list(available.keys())
     else:
-        target_names = [resolve_target_name(name) for name in required_names]
+        target_names = list(required_names)
         missing = [name for name in target_names if name not in available]
         if missing:
             found = ", ".join(sorted(available.keys())) if available else "なし"
@@ -286,11 +209,11 @@ def open_devices(required_names=None):
     opened = []
 
     try:
-        for requested_name, target_name in zip(required_names or target_names, target_names):
-            item = available[target_name]
-            device = JoyConDevice(requested_name, item["info"], item["side"])
+        for name in target_names:
+            item = available[name]
+            device = JoyConDevice(name, item["info"], item["side"])
             device.enable_vibration()
-            devices[requested_name] = device
+            devices[name] = device
             opened.append(device)
         return devices
     except Exception:
