@@ -1,0 +1,23 @@
+{
+  "title": "title_screen",
+  "bpm": 135,
+  "division": 8,
+  "default_amp": 0.3,
+  "assignment": {
+    "pair_1": ["L", "R"]
+  },
+  "tracks": [
+    {
+      "name": "left_part",
+      "device": "L",
+      "amp": 0.3,
+      "sequence": "C4:1 C4:1 A4:1 R:1 R:1 R:1 R:1 E4:1 G4:1 F4:1 D4:1 R:1 R:1 R:1 R:1 R:1 D4:1 D4:1 A#4:1 R:1 R:1 R:1 R:1 G4:1 A4:1 G4:1 E4:1 R:1 R:1 R:1 R:1 R:1 E4:1 E4:1 C5:1 R:1 R:1 R:1 R:1 A4:1 A#4:1 C5:1 D5:1 R:1 R:1 R:1 R:1 R:1 F4:1 G4:1 A4:1 R:1 R:1 R:1 R:1 E4:1 F4:1 G4:1 F4:1"
+    },
+    {
+      "name": "right_part",
+      "device": "R",
+      "amp": 0.3,
+      "sequence": "R:1 R:1 F3:1 R:1 R:1 F3:1 F3:1 R:1 R:1 R:1 G3:1 R:1 R:1 G3:1 G3:1 R:1 R:1 R:1 A#3:1 R:1 R:1 A#3:1 A#3:1 R:1 R:1 R:1 C4:1 R:1 R:1 C4:1 C4:1 R:1 R:1 R:1 A3:1 R:1 E3:1 R:1 C3:1 R:1 A2:1 R:1 A#3:1 R:1 F3:1 R:1 D3:1 R:1 A#2:1 R:1 F3:1 F3:1 R:1 C3:1 R:1 C3:1 R:1 R:1 F3:1 C3:1 R:1 A2:1 F2:1"
+    }
+  ]
+}

@@ -63,6 +63,16 @@ def create_hid_device() -> Any:
     raise AttributeError("hid モジュールに device / Device がありません")
 
 
+def _device_sort_key(info):
+    return (
+        int(info.get("vendor_id") or 0),
+        int(info.get("product_id") or 0),
+        str(info.get("product_string") or ""),
+        str(info.get("manufacturer_string") or ""),
+        str(info.get("path") or ""),
+    )
+
+
 def list_supported_devices():
     devices = []
     for d in hid.enumerate():
@@ -241,10 +251,31 @@ def open_devices(required_names=None):
     discovered = discover_devices()
     available = {item["logical_name"]: item for item in discovered}
 
+    def resolve_target_name(requested_name):
+        if requested_name in available:
+            return requested_name
+
+        shorthand_map = {
+            "L": "L1",
+            "R": "R1",
+            "P": "P1",
+            "U": "U1",
+        }
+
+        mapped_name = shorthand_map.get(requested_name)
+        if mapped_name in available:
+            return mapped_name
+
+        for item in discovered:
+            if item["side"] == requested_name:
+                return item["logical_name"]
+
+        return requested_name
+
     if required_names is None:
         target_names = list(available.keys())
     else:
-        target_names = list(required_names)
+        target_names = [resolve_target_name(name) for name in required_names]
         missing = [name for name in target_names if name not in available]
         if missing:
             found = ", ".join(sorted(available.keys())) if available else "なし"
@@ -255,11 +286,11 @@ def open_devices(required_names=None):
     opened = []
 
     try:
-        for name in target_names:
-            item = available[name]
-            device = JoyConDevice(name, item["info"], item["side"])
+        for requested_name, target_name in zip(required_names or target_names, target_names):
+            item = available[target_name]
+            device = JoyConDevice(requested_name, item["info"], item["side"])
             device.enable_vibration()
-            devices[name] = device
+            devices[requested_name] = device
             opened.append(device)
         return devices
     except Exception:

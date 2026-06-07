@@ -1,0 +1,24 @@
+{
+  "title": "bubble",
+  "bpm": 164,
+  "division": 16,
+  "default_amp": 0.4,
+  "amp_compensation": true,
+  "assignment": {
+    "pair_1": ["L", "R"]
+  },
+  "tracks": [
+    {
+      "name": "left_part",
+      "device": "L",
+      "amp": 0.4,
+      "sequence_file": "bubble_L1.seq"
+    },
+    {
+      "name": "right_part",
+      "device": "R",
+      "amp": 0.4,
+      "sequence_file": "bubble_R1.seq"
+    }
+  ]
+}

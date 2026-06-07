@@ -45,7 +45,7 @@ def close_devices(devices):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("song", nargs="?", default="songs/night_of_nights/night_of_nights.json")
+    parser.add_argument("song", nargs="?", default="songs/mother/pollyanna.json")
     parser.add_argument("--tick", type=float, default=0.005)
     parser.add_argument("--retrigger-gap", type=float, default=0.003)
     parser.add_argument("--sustain-refresh-ticks", type=int, default=3)
