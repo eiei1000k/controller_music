@@ -1,6 +1,50 @@
+import importlib.util
 import math
+import sys
 import time
-import hid
+from pathlib import Path
+from typing import Any, cast
+
+
+def _load_hid_binary_extension():
+    for entry in sys.path:
+        if not entry:
+            continue
+
+        base = Path(entry)
+        if not base.exists() or not base.is_dir():
+            continue
+
+        for candidate in sorted(base.glob("hid*.pyd")):
+            sys.modules.pop("hid", None)
+            spec = importlib.util.spec_from_file_location("hid", candidate)
+            if spec is None or spec.loader is None:
+                continue
+
+            module = importlib.util.module_from_spec(spec)
+            sys.modules["hid"] = module
+            spec.loader.exec_module(module)
+            return module
+
+    return None
+
+
+def _load_hid_module():
+    try:
+        import hid as hid_module
+
+        return hid_module
+    except ImportError as exc:
+        hid_module = _load_hid_binary_extension()
+        if hid_module is not None:
+            return hid_module
+
+        raise ImportError(
+            "hid を読み込めませんでした。競合する hid パッケージを削除し、hidapi をインストールしてください: pip uninstall hid ; pip install hidapi"
+        ) from exc
+
+
+hid = cast(Any, _load_hid_module())
 
 NINTENDO_VENDOR_ID = 0x057E
 JOYCON_L_PRODUCT_ID = 0x2006
@@ -8,6 +52,15 @@ JOYCON_R_PRODUCT_ID = 0x2007
 PRO_CONTROLLER_PRODUCT_ID = 0x2009
 
 NEUTRAL_RUMBLE = bytes([0x00, 0x01, 0x40, 0x40])
+
+
+def create_hid_device() -> Any:
+    if hasattr(hid, "device"):
+        return hid.device()
+    if hasattr(hid, "Device"):
+        return hid.Device()
+
+    raise AttributeError("hid モジュールに device / Device がありません")
 
 
 def list_supported_devices():
@@ -123,7 +176,7 @@ class JoyConDevice:
     def __init__(self, device_info, side):
         self.device_info = device_info
         self.side = side
-        self.dev = hid.device()
+        self.dev: Any = create_hid_device()
         self.dev.open_path(device_info["path"])
         self.packet_number = 0
 

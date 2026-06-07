@@ -30,11 +30,17 @@ venvを使用して、Pythonの仮想環境を作成することを推奨しま�
 python -m venv .venv
 ```
 
-必須ライブラリhidapiをインストールします。
+必須ライブラリ hidapi をインストールします。
+
+このプロジェクトでは `hidapi` を使用します。`hid` パッケージが同時に入っていると、Windows で `hidapi.dll` の読み込みに失敗して再生できないことがあります。先に `hid` を削除してから `hidapi` のみを入れてください。
 
 ```bash
-pip install hidapi
+python -m pip uninstall -y hid
+python -m pip install --upgrade pip
+python -m pip install hidapi
 ```
+
+`Unable to load any of the following libraries ... hidapi.dll` が出る場合は、`hid` パッケージが競合している可能性が高いです。上の手順を再実行してください。
   
   
 ## 使い方
