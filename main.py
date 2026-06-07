@@ -1,21 +1,38 @@
 import argparse
 from pathlib import Path
 
-from joycon_device import JoyConDevice, find_joycon_pair
-from music_engine import load_song, play_song
+from joycon_device import discover_devices, open_devices
+from music_engine import get_required_device_names, load_song, play_song
 
 
-def build_devices():
-    pair = find_joycon_pair()
-    devices = {
-        "L": JoyConDevice(pair["L"], "L"),
-        "R": JoyConDevice(pair["R"], "R"),
-    }
+def resolve_song_path(song_arg):
+    path = Path(song_arg)
 
-    for device in devices.values():
-        device.enable_vibration()
+    if path.is_dir():
+        json_files = sorted(path.glob("*.json"))
+        if len(json_files) == 1:
+            return json_files[0]
+        if len(json_files) == 0:
+            raise FileNotFoundError(f"フォルダ内に json が見つかりません: {path}")
+        raise RuntimeError(f"フォルダ内に json が複数あります。対象を明示してください: {path}")
 
-    return devices
+    if path.exists():
+        return path
+
+    raise FileNotFoundError(f"曲データが見つかりません: {path}")
+
+
+def print_devices():
+    devices = discover_devices()
+    if not devices:
+        print("認識されたデバイスはありません")
+        return
+
+    for item in devices:
+        info = item["info"]
+        manufacturer = info.get("manufacturer_string") or "Unknown"
+        product = info.get("product_string") or "Unknown"
+        print(f"{item['logical_name']}: {manufacturer} / {product}")
 
 
 def close_devices(devices):
@@ -32,14 +49,17 @@ def main():
     parser.add_argument("--tick", type=float, default=0.005)
     parser.add_argument("--retrigger-gap", type=float, default=0.003)
     parser.add_argument("--sustain-refresh-ticks", type=int, default=3)
+    parser.add_argument("--list-devices", action="store_true")
     args = parser.parse_args()
 
-    song_path = Path(args.song)
-    if not song_path.exists():
-        raise FileNotFoundError(f"曲データが見つかりません: {song_path}")
+    if args.list_devices:
+        print_devices()
+        return
 
+    song_path = resolve_song_path(args.song)
     song = load_song(song_path)
-    devices = build_devices()
+    required_names = get_required_device_names(song)
+    devices = open_devices(required_names)
 
     try:
         play_song(
