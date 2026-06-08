@@ -1,0 +1,30 @@
+{
+  "title": "grass_rand",
+  "bpm": 100,
+  "division": 32,
+  "default_amp": 0.5,
+  "amp_compensation": true,
+  "assignment": {
+    "pair_1": ["L1", "R1", "L2", "R2", "P1"]
+  },
+  "tracks": [
+    {
+      "name": "left_part",
+      "device": "L1",
+      "amp": 0.4,
+      "sequence_file": "grass_rand_L1.seq"
+    },
+    {
+      "name": "right_part",
+      "device": "R1",
+      "amp": 0.4,
+      "sequence_file": "grass_rand_R1.seq"
+    },
+    {
+      "name": "left_part2",
+      "device": "L2",
+      "amp": 0.4,
+      "sequence_file": "grass_rand_L2.seq"
+    }
+  ]
+}
