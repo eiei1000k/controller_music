@@ -2,22 +2,22 @@
   "title": "bubble",
   "bpm": 164,
   "division": 16,
-  "default_amp": 0.4,
+  "default_amp": 0.5,
   "amp_compensation": true,
   "assignment": {
-    "pair_1": ["L", "R"]
+    "pair_1": ["L1", "R1"]
   },
   "tracks": [
     {
       "name": "left_part",
-      "device": "L",
-      "amp": 0.4,
+      "device": "L1",
+      "amp": 0.5,
       "sequence_file": "bubble_L1.seq"
     },
     {
       "name": "right_part",
-      "device": "R",
-      "amp": 0.4,
+      "device": "R1",
+      "amp": 0.5,
       "sequence_file": "bubble_R1.seq"
     }
   ]
