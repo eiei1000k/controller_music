@@ -5,20 +5,50 @@
   "default_amp": 0.5,
   "amp_compensation": true,
   "assignment": {
-    "pair_1": ["L1", "R1"]
+    "pair_1": ["L1", "L2", "L3", "R1", "R2", "R3"]
   },
   "tracks": [
     {
       "name": "left_part",
       "device": "L1",
-      "amp": 0.5,
+      "amp": 0.3,
       "sequence_file": "bubble_L1.seq"
+    },
+    {
+      "name": "left_part_2",
+      "device": "L2",
+      "amp": 0.3,
+      "sequence_file": "bubble_L2.seq"
+    },
+    {
+      "name": "left_part_3",
+      "device": "L3",
+      "amp": 0.3,
+      "sequence_file": "bubble_L3.seq"
     },
     {
       "name": "right_part",
       "device": "R1",
-      "amp": 0.5,
+      "amp": 0.3,
       "sequence_file": "bubble_R1.seq"
+    },
+    {
+      "name": "right_part_2",
+      "device": "R2",
+      "amp": 0.3,
+      "sequence_file": "bubble_R2.seq"
+    },
+    {
+      "name": "right_part_3",
+      "device": "R3",
+      "amp": 0.5,
+      "sequence_file": "bubble_R3.seq"
+    },
+    {
+      "name": "procon_part",
+      "device": "P1",
+      "amp": 0.5,
+      "sequence_file": "bubble_P1.seq"
     }
   ]
 }
