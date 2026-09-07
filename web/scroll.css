@@ -1,0 +1,33 @@
+/* The roll is deliberately larger than the viewport in both directions. */
+.workspace { min-height: 0; }
+#rollStage { position:relative; flex:1; min-height:0; min-width:0; overflow:hidden; }
+#rollWrap {
+  position:absolute;
+  inset:0 18px 18px 0;
+  min-height: 0;
+  min-width: 0;
+  overflow: scroll;
+  scrollbar-color: #4a5060 #151821;
+  scrollbar-width: auto;
+}
+#roll { max-width: none; }
+#keyOverlay, #rulerOverlay { position:absolute; z-index:5; pointer-events:none; }
+#keyOverlay { left:0; top:24px; width:90px; box-shadow:4px 0 8px #0007; }
+#rulerOverlay { left:90px; top:0; height:24px; box-shadow:0 4px 8px #0007; }
+.daw-scroll { position:absolute; z-index:8; margin:0; accent-color:#786aff; }
+.daw-scroll.horizontal { left:0; right:18px; bottom:0; width:calc(100% - 18px); height:18px; }
+.daw-scroll.vertical { right:0; top:0; bottom:18px; width:18px; height:calc(100% - 18px); writing-mode:vertical-lr; direction:rtl; }
+.track-info { min-width: 0; flex: 1; }
+.track-info b, .track-info small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.delete-track { flex:0 0 auto; padding:2px 7px; border:0; background:transparent; color:#727a8d; font-size:16px; }
+.delete-track:hover { color:#ff759d; background:#39202c; }
+.device { display:inline-block!important; color:#b9b1ff!important; cursor:pointer; font-weight:700; }
+.device:hover { color:#fff!important; text-decoration:underline; }
+.track-meta { display:flex; align-items:center; gap:8px; }
+.amp { display:inline-block!important; color:#ffbd72!important; cursor:pointer; font-weight:700; }
+.amp:hover { color:#fff!important; text-decoration:underline; }
+#bars { width: 68px; padding: 5px; }
+#trackAmpInput { width:72px; padding:5px; color:#ffd18c; border-color:#9c6932; font-weight:700; }
+.amp-control { color:#ffbd72!important; font-weight:700; }
+.tools { overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; }
+.tools > label { flex:0 0 auto; }

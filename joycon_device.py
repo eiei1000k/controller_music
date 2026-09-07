@@ -99,7 +99,11 @@ def fit_freq(freq):
 
 
 def encode_amp(amp):
-    amp = max(0.0, min(amp, 1.0))
+    # Preserve the legacy response through 0.35, then map the extended
+    # performance range (up to 3.00) onto the hardware-safe rumble range.
+    amp = max(0.0, min(float(amp), 3.0))
+    if amp > 0.35:
+        amp = 0.35 + (amp - 0.35) * (0.65 / 2.65)
     if amp <= 0.0:
         return 0, 0x40
 

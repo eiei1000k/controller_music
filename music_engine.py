@@ -188,7 +188,7 @@ def compensate_amp(hz, amp, amp_compensation_enabled=True):
     else:
         adjusted += 0.02
 
-    return max(0.0, min(adjusted, 0.35))
+    return max(0.0, min(adjusted, 3.0))
 
 
 def get_tempo_map(song):
@@ -299,7 +299,7 @@ def build_percussion_events(symbol, start_time, total_duration, base_amp):
             "start": seg_start,
             "end": seg_end,
             "hz": hz,
-            "amp": max(0.0, min(amp, 0.35)),
+            "amp": max(0.0, min(amp, 3.0)),
         })
 
     return events
@@ -435,6 +435,8 @@ def play_song(
     tick=0.005,
     retrigger_gap=0.003,
     sustain_refresh_ticks=3,
+    stop_event=None,
+    progress_callback=None,
 ):
     timelines, total_duration = build_timeline(song)
     device_names = list(devices.keys())
@@ -448,8 +450,13 @@ def play_song(
 
     while True:
         now = time.perf_counter() - start_time
+        if stop_event is not None and stop_event.is_set():
+            break
         if now >= total_duration:
             break
+
+        if progress_callback is not None:
+            progress_callback(now, total_duration)
 
         for name in device_names:
             device = devices[name]
@@ -489,3 +496,6 @@ def play_song(
 
     for device in devices.values():
         device.stop()
+
+    if progress_callback is not None:
+        progress_callback(total_duration if not (stop_event and stop_event.is_set()) else 0.0, total_duration)
