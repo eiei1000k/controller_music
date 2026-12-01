@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_CONTROLS, normalizeControls, splitBounds, splitPixels, createPreviewOutput, setupControls} from '../studio/controls.js';
+import {DEFAULT_CONTROLS, normalizeControls, splitBounds, splitPixels, createPreviewOutput, setupControls, createNoteAuditioner, installRulerDrag} from '../studio/controls.js';
 
 test('restores panel ratios and mute without accepting invalid stored values', () => {
   const saved = {inspector: .3, tracks: .4, notes: .15, arrangement: .65, volume: 0};
@@ -98,4 +98,38 @@ test('drag commits a ratio, Escape restores it, and volume updates without a son
   } finally {
     for(const [name,descriptor] of originals){if(descriptor)Object.defineProperty(globalThis,name,descriptor);else delete globalThis[name];}
   }
+});
+
+test('note audition uses the selected pitch and preview output, releasing the previous voice',()=>{
+  const oscillators=[],gains=[],output={};
+  const audio={currentTime:1,createOscillator(){
+    const oscillator={frequency:{value:0},stops:[],connect(target){this.target=target;},disconnect(){this.disconnected=true;},start(t){this.started=t;},stop(t){this.stops.push(t);}};
+    oscillators.push(oscillator);return oscillator;
+  },createGain(){const node={gain:{value:.04,setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}},connect(target){this.target=target;},disconnect(){this.disconnected=true;}};gains.push(node);return node;}};
+  const audition=createNoteAuditioner(audio,output);
+  audition.play(440,.04);
+  assert.equal(oscillators[0].frequency.value,440);
+  assert.equal(gains[0].target,output);
+  assert.equal(oscillators[0].stops[0],1.21);
+  audio.currentTime=1.05;audition.play(523.25,.05);
+  assert.equal(oscillators[1].frequency.value,523.25);
+  assert.equal(oscillators[0].stops.at(-1),1.065);
+  oscillators[0].onended();assert.equal(gains[0].disconnected,true);
+  audition.stop();assert.equal(oscillators[1].stops.at(-1),1.065);
+  audition.play(0);assert.equal(oscillators.length,2);
+});
+
+test('ruler drag previews a position and commits once; cancellation does not seek',()=>{
+  class Canvas extends EventTarget {
+    setPointerCapture(id){this.pointer=id;}
+    hasPointerCapture(id){return this.pointer===id;}
+    releasePointerCapture(){this.pointer=null;this.dispatchEvent(new Event('lostpointercapture'));}
+  }
+  const canvas=new Canvas(),moves=[],ends=[];let starts=0,cancels=0;
+  installRulerDrag(canvas,{hit:e=>e.clientY<28,value:e=>e.clientX/10,start:()=>{starts++;},move:v=>moves.push(v),end:v=>ends.push(v),cancel:()=>cancels++});
+  function fire(type,x,y=10){const e=new Event(type,{cancelable:true});Object.assign(e,{pointerId:1,button:0,clientX:x,clientY:y});canvas.dispatchEvent(e);}
+  fire('pointerdown',10,50);assert.equal(starts,0);
+  fire('pointerdown',10);fire('pointermove',50,70);fire('pointerup',80,70);
+  assert.deepEqual(moves,[1,5]);assert.deepEqual(ends,[8]);assert.equal(cancels,0);
+  fire('pointerdown',20);fire('pointercancel',20);assert.equal(cancels,1);assert.equal(ends.length,1);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fromSong,toSong,fits,blankSong,secondsToBeats,nextDevice,pitchMidi} from '../studio/model.js';
+import {fromSong,toSong,fits,blankSong,secondsToBeats,nextDevice,pitchMidi,beatsToSeconds,eventIndexAt,songEndBeat} from '../studio/model.js';
 
 test('round trip preserves rests, trailing silence, per-note overrides and tempo changes',()=>{
   const song=blankSong();song.tempo_map=[{at:2,bpm:90}];
@@ -34,4 +34,22 @@ test('device allocation and enharmonic notation',()=>{
 test('empty tracks remain exportable by the legacy Python engine',()=>{
   const model=fromSong(blankSong());model.tracks[0].end=0;model.tracks[0].events=[];
   assert.deepEqual(toSong(model).tracks[0].notes,[{note:'R',length:16}]);
+});
+test('seeking converts beats and seconds across multiple tempo changes',()=>{
+  const meta={bpm:120,tempo_map:[{at:2,bpm:60},{at:6,bpm:180}]};
+  for(const beat of [0,1,2,3.5,6,8,24])assert.ok(Math.abs(secondsToBeats(beatsToSeconds(beat,meta),meta)-beat)<1e-9);
+  assert.equal(beatsToSeconds(4,meta),3);
+});
+test('seek retains a sustained note and skips completed notes and rests',()=>{
+  const events=[{start:0,end:1},{start:2,end:5},{start:6,end:7}];
+  assert.equal(eventIndexAt(events,0),0);
+  assert.equal(eventIndexAt(events,1.5),1);
+  assert.equal(eventIndexAt(events,3),1);
+  assert.equal(eventIndexAt(events,5),2);
+  assert.equal(eventIndexAt(events,8),3);
+  assert.equal(eventIndexAt([],1),0);
+});
+test('seek limit includes trailing rests and newly extended notes',()=>{
+  const model=fromSong(blankSong());assert.equal(songEndBeat(model),16);
+  model.tracks[0].events.push({start:20,duration:2});assert.equal(songEndBeat(model),22);
 });

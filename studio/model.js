@@ -70,3 +70,31 @@ export function secondsToBeats(seconds,meta) {
   }
   return 0;
 }
+
+export function beatsToSeconds(beat, meta) {
+  const tempos=[...(meta.tempo_map??[])].sort((a,b)=>a.at-b.at);
+  if(!tempos.length||tempos[0].at>0)tempos.unshift({at:0,bpm:meta.bpm});
+  let seconds=0;
+  for(let i=0;i<tempos.length;i++){
+    const start=tempos[i].at,end=Math.min(Math.max(0,beat),tempos[i+1]?.at??Infinity);
+    if(end>start)seconds+=(end-start)*60/tempos[i].bpm;
+    if(end>=beat)break;
+  }
+  return seconds;
+}
+
+export function songEndBeat(model) {
+  let end=0;
+  for(const track of model.tracks){
+    end=Math.max(end,track.end??0,track.events.length?0:4);
+    for(const note of track.events)end=Math.max(end,note.start+note.duration);
+  }
+  return end;
+}
+
+// Keep a sustained note if the cursor lands inside it; skip notes already over.
+export function eventIndexAt(events, seconds) {
+  let low=0,high=events.length;
+  while(low<high){const mid=(low+high)>>>1;if(events[mid].end<=seconds)low=mid+1;else high=mid;}
+  return low;
+}

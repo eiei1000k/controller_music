@@ -35,6 +35,11 @@ int hid_write(void *handle,const unsigned char *data,size_t len){
         unsigned char neutral[]={0,1,0x40,0x40,0,1,0x40,0x40};
         int stop=memcmp(data+2,neutral,8)==0;
         log_event(stop?"STOP":"RUMBLE",*(char *)handle);
+        if(!stop){
+            const char *path=getenv("CM_MOCK_LOG");
+            FILE *f=path?fopen(path,"a"):NULL;
+            if(f){fprintf(f,"PACKET %c ",*(char *)handle);for(int i=2;i<6;i++)fprintf(f,"%02x",data[i]);fprintf(f,"\n");fclose(f);}
+        }
         if(!stop&&getenv("CM_MOCK_FAIL_WRITE"))return -1;
     }
     return (int)len;

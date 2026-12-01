@@ -163,6 +163,17 @@ fn song_paths(root: &Path) -> Vec<PathBuf> {
 }
 
 fn api(request: &Request, player: &mut Player, paths: &[PathBuf]) -> Result<Value> {
+    #[derive(serde::Deserialize)]
+    struct SongRequest {
+        #[serde(flatten)]
+        song: Song,
+        #[serde(default)]
+        start_seconds: f64,
+    }
+    #[derive(serde::Deserialize)]
+    struct SeekRequest {
+        seconds: f64,
+    }
     let route = request.path.split('?').next().unwrap_or("");
     match (request.method.as_str(),route){
         ("GET","/api/songs")=>Ok(json!(paths.iter().enumerate().map(|(id,p)|json!({"id":id,"name":p.file_stem().unwrap_or_default().to_string_lossy()})).collect::<Vec<_>>())),
@@ -177,13 +188,17 @@ fn api(request: &Request, player: &mut Player, paths: &[PathBuf]) -> Result<Valu
         },
         ("GET","/api/status")=>Ok(json!(player.status())),
         ("POST","/api/stop")=>{player.stop();Ok(json!({"ok":true}))},
+        ("POST","/api/seek")=>{
+            let seek:SeekRequest=serde_json::from_slice(&request.body).map_err(|e|e.to_string())?;
+            player.seek_to(seek.seconds)?;Ok(json!({"ok":true}))
+        },
         ("POST","/api/normalize"|"/api/compile"|"/api/play")=>{
-            let song:Song=serde_json::from_slice(&request.body).map_err(|e|format!("曲JSONが不正です: {e}"))?;
-            let song=engine::normalize(song,None)?;
+            let input:SongRequest=serde_json::from_slice(&request.body).map_err(|e|format!("曲JSONが不正です: {e}"))?;
+            let song=engine::normalize(input.song,None)?;
             if route=="/api/normalize"{return Ok(json!(song));}
             let score=engine::build_score(&song)?;
             if route=="/api/compile"{return Ok(json!(score));}
-            player.start(score)?;Ok(json!(player.status()))
+            player.start_at(score,input.start_seconds)?;Ok(json!(player.status()))
         },
         _=>Err("APIが見つかりません".into()),
     }

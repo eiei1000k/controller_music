@@ -17,6 +17,7 @@
   <section class="transport" aria-label="トランスポート">
     <div class="view-controls"><button id="toggle-inspector" aria-pressed="true" title="インスペクターの表示切り替え">◧ <span>インスペクター</span></button></div>
     <div class="transport-actions">
+      <button id="rewind" title="先頭へ移動" aria-label="先頭へ移動">⏮</button>
       <button id="stop" class="stop-button" title="停止" aria-label="停止">■</button>
       <button id="preview" class="primary" title="PCで音程を試聴">▶ <span>PC試聴</span></button>
       <button id="play" class="hardware" title="Joy-Conで演奏">▶ <span>Joy-Con</span></button>
@@ -62,7 +63,7 @@
     <div id="inspector-splitter" class="splitter splitter-vertical" role="separator" tabindex="0" aria-orientation="vertical" aria-label="インスペクターの幅" aria-controls="inspector-panel" title="左右にドラッグして幅を変更・ダブルクリックでリセット"></div>
     <section class="workspace" id="workspace">
       <section class="arrangement" id="arrangement-panel" aria-label="全パートのアレンジ概要">
-        <div class="arrange-toolbar"><div class="toolbar-title">トラック <span id="track-count">2 TRACKS</span></div><span class="toolbar-hint">パートを選択して下のピアノロールで編集</span><label class="arrange-zoom">− <input id="arrange-zoom" type="range" min="6" max="48" value="24" aria-label="アレンジ概要の横方向ズーム"> ＋</label></div>
+        <div class="arrange-toolbar"><div class="toolbar-title">トラック <span id="track-count">2 TRACKS</span></div><span class="toolbar-hint">小節目盛りをドラッグして再生位置を移動</span><label class="arrange-zoom">− <input id="arrange-zoom" type="range" min="6" max="48" value="24" aria-label="アレンジ概要の横方向ズーム"> ＋</label></div>
         <div class="arrange-body">
           <div class="track-pane" id="track-panel"><div class="track-list-heading"><span>パート / 出力</span><button id="add-track" title="パートを追加" aria-label="パートを追加">＋</button></div><div id="tracks-scroll"><div id="tracks"></div></div></div>
           <div id="tracks-splitter" class="splitter splitter-vertical" role="separator" tabindex="0" aria-orientation="vertical" aria-label="トラック一覧の幅" aria-controls="track-panel" title="左右にドラッグして幅を変更・ダブルクリックでリセット"></div>
@@ -87,7 +88,7 @@
             <p class="keyboard-help">Space：試聴 / 停止<br>Delete：音符を削除<br>⌘ / Ctrl + Z：元に戻す</p>
           </aside>
           <div id="notes-splitter" class="splitter splitter-vertical" role="separator" tabindex="0" aria-orientation="vertical" aria-label="音符インスペクターの幅" aria-controls="note-panel" title="左右にドラッグして幅を変更・ダブルクリックでリセット"></div>
-          <div class="roll-section"><div class="roll-caption">クリックで配置 · ドラッグで移動 · 音符の右端で長さ変更</div><div id="roll-scroller" tabindex="0" aria-label="ピアノロール。音符を選択し、左の入力欄でも編集できます"><div id="roll-space"><canvas id="roll"></canvas></div></div><div class="bottom-bar"><span id="selection-info">音符を配置して演奏を作成</span><span id="song-length">4 BARS</span></div></div>
+          <div class="roll-section"><div class="roll-caption">配置・音程変更時に試聴 · 小節目盛りをドラッグして再生位置を移動</div><div id="roll-scroller" tabindex="0" aria-label="ピアノロール。音符を選択し、左の入力欄でも編集できます"><div id="roll-space"><canvas id="roll"></canvas></div></div><div class="bottom-bar"><span id="selection-info">音符を配置して演奏を作成</span><span id="song-length">4 BARS</span></div></div>
         </div>
       </section>
       <section class="tempo-panel"><div class="section-label">テンポ変更 <button id="add-tempo" class="text-button">＋ 追加</button></div><div id="tempo-map"></div></section>

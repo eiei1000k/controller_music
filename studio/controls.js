@@ -39,6 +39,62 @@ export function createPreviewOutput(audio, volume) {
   };
 }
 
+export function createNoteAuditioner(audio, output) {
+  let current=null;
+  function stop() {
+    if(!current)return;
+    const {oscillator,gain}=current;current=null;
+    const now=audio.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value,now);
+    gain.gain.linearRampToValueAtTime(0,now+.01);
+    oscillator.stop(now+.015);
+  }
+  return {
+    stop,
+    play(hz, level=.045) {
+      stop();
+      if(!Number.isFinite(hz)||hz<=0||level<=0)return;
+      const oscillator=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;
+      oscillator.type='triangle';oscillator.frequency.value=hz;
+      gain.gain.setValueAtTime(0,now);
+      gain.gain.linearRampToValueAtTime(Math.min(level,.1),now+.008);
+      gain.gain.setValueAtTime(Math.min(level,.1),now+.14);
+      gain.gain.linearRampToValueAtTime(0,now+.20);
+      oscillator.connect(gain);gain.connect(output);
+      const voice={oscillator,gain};current=voice;
+      oscillator.onended=()=>{if(current===voice)current=null;oscillator.disconnect();gain.disconnect();};
+      oscillator.start(now);oscillator.stop(now+.21);
+    },
+  };
+}
+
+export function installRulerDrag(element, { hit, value, start, move, end, cancel }) {
+  let pointer=null, suppressClick=false;
+  element.addEventListener('pointerdown', e=>{
+    suppressClick=false;
+    if(e.button!==0||pointer!==null||!hit(e)||start()===false)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    pointer=e.pointerId;element.setPointerCapture(pointer);move(value(e));
+  },true);
+  element.addEventListener('pointermove',e=>{
+    if(pointer!==e.pointerId)return;
+    e.preventDefault();e.stopImmediatePropagation();move(value(e));
+  },true);
+  element.addEventListener('pointerup',e=>{
+    if(pointer!==e.pointerId)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const id=pointer;pointer=null;suppressClick=true;
+    if(element.hasPointerCapture(id))element.releasePointerCapture(id);
+    end(value(e));
+  },true);
+  function abort(){if(pointer===null)return;const id=pointer;pointer=null;if(element.hasPointerCapture(id))element.releasePointerCapture(id);cancel();}
+  element.addEventListener('pointercancel',abort);
+  element.addEventListener('lostpointercapture',abort);
+  element.addEventListener('keydown',e=>{if(e.key==='Escape'&&pointer!==null){e.preventDefault();abort();}});
+  element.addEventListener('click',e=>{if(suppressClick){suppressClick=false;e.stopImmediatePropagation();}},true);
+}
+
 export function setupControls({ onVolume, onStorageError }) {
   const $ = id => document.getElementById(id);
   let settings = { ...DEFAULT_CONTROLS };
