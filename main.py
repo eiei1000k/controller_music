@@ -1,7 +1,6 @@
 import argparse
 from pathlib import Path
 
-from joycon_device import discover_devices, open_devices
 from music_engine import get_required_device_names, load_song, play_song
 
 
@@ -52,6 +51,7 @@ def resolve_song_path(song_arg):
 
 
 def print_devices():
+    from joycon_device import discover_devices
     devices = discover_devices()
     if not devices:
         print("認識されたデバイスはありません")
@@ -74,12 +74,29 @@ def close_devices(devices):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("song", nargs="?", default="songs/bubble/bubble.json")
+    parser.add_argument("song", nargs="?", default="songs/mother/pollyanna.json")
     parser.add_argument("--tick", type=float, default=0.005)
     parser.add_argument("--retrigger-gap", type=float, default=0.003)
     parser.add_argument("--sustain-refresh-ticks", type=int, default=3)
     parser.add_argument("--list-devices", action="store_true")
+    parser.add_argument("--editor", action="store_true", help="ピアノロールエディターを開く")
+    parser.add_argument("--player", action="store_true", help="Joy-Con再生画面を開く")
     args = parser.parse_args()
+
+    if args.editor:
+        from piano_roll import PianoRollApp
+        import tkinter as tk
+        root = tk.Tk()
+        song = None if args.song == "songs/notes_test.json" else args.song
+        PianoRollApp(root, song)
+        root.mainloop()
+        return
+
+    if args.player:
+        from joycon_player import main as player_main
+        song = None if args.song == "songs/mother/pollyanna.json" else args.song
+        player_main(song)
+        return
 
     if args.list_devices:
         print_devices()
@@ -88,6 +105,7 @@ def main():
     song_path = resolve_song_path(args.song)
     song = load_song(song_path)
     required_names = get_required_device_names(song)
+    from joycon_device import open_devices
     devices = open_devices(required_names)
 
     try:

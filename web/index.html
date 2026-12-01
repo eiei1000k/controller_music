@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Controller Music Studio</title>
+  <meta name="description" content="Web Audio対応のピアノロールDAW">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="scroll.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark">CM</span><div><strong>Controller Music</strong><small>WEB STUDIO</small></div></div>
+    <div class="transport">
+      <button id="newBtn">新規</button><label class="button">JSON / ZIPを開く<input id="fileInput" type="file" accept=".json,.zip,application/json,application/zip"></label>
+      <button id="saveBtn">JSON保存</button><button id="zipBtn">SEQをZIP保存</button><span class="divider"></span>
+      <button id="playBtn" class="primary">▶ 再生</button><button id="stopBtn">■ 停止</button>
+      <label>BPM <input id="bpm" type="number" min="20" max="999" value="120"></label>
+      <button id="tempoBtn">テンポ変更</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="section-title"><span>TRACKS</span><button id="addTrack" title="トラック追加">＋</button></div>
+      <div id="tracks"></div>
+      <div class="help">Shift＋ドラッグ: 範囲選択<br>Delete: 選択ノート削除<br>Ctrl＋Z / Y: 元に戻す / やり直し<br>Ctrl＋C / V: コピー / 貼り付け<br>Ctrl＋A: トラック内を全選択<br>AMP: 振動強度 0.00〜3.00<br><kbd>Space</kbd> 再生 / 一時停止</div>
+    </aside>
+    <section class="workspace">
+      <div class="tools">
+        <label>ノート長 <select id="length"><option value="1">1/64</option><option value="2">1/32</option><option value="4" selected>1/16</option><option value="8">1/8</option><option value="16">1/4</option></select></label>
+        <label>スナップ <select id="snap"><option value="4">1/16</option><option value="2">1/32</option><option value="1">1/64</option></select></label>
+        <label>曲の長さ <input id="bars" type="number" min="1" max="40" value="16"> 小節</label>
+        <label class="amp-control">本演奏AMP <input id="trackAmpInput" type="number" min="0" max="3.00" step="0.01" value="0.18"></label>
+        <span class="legend"><i class="melody"></i>MELODY <i class="drum"></i>DRUM <i class="tempo"></i>TEMPO</span>
+        <span id="position">1 : 1 : 0</span>
+      </div>
+      <div id="rollStage">
+        <div id="rollWrap"><canvas id="roll" aria-label="ピアノロール"></canvas></div>
+        <canvas id="keyOverlay" aria-hidden="true"></canvas>
+        <canvas id="rulerOverlay" aria-hidden="true"></canvas>
+        <input id="hScroll" class="daw-scroll horizontal" type="range" min="0" value="0" aria-label="横スクロール">
+        <input id="vScroll" class="daw-scroll vertical" type="range" min="0" value="0" aria-label="縦スクロール">
+      </div>
+      <footer><span id="status">untitled.json · 1 track · 0 notes</span><span>Web Audio Synth</span></footer>
+    </section>
+  </main>
+  <dialog id="tempoDialog">
+    <form method="dialog"><div class="dialog-title"><strong>テンポオートメーション</strong><button value="cancel">×</button></div>
+      <p>任意の位置から新しいBPMへ切り替えます。</p><div id="tempoList"></div>
+      <div class="tempo-form"><label>小節<input id="bar" type="number" min="1" value="1"></label><label>拍<input id="beat" type="number" min="1" max="4" value="1"></label><label>64分<input id="tick" type="number" min="0" max="15" value="0"></label><label>BPM<input id="tempoValue" type="number" min="20" max="999" value="120"></label></div>
+      <div class="dialog-actions"><button id="addTempo" type="button" class="primary">追加 / 更新</button><button value="cancel">閉じる</button></div>
+    </form>
+  </dialog>
+  <script src="app.js?v=20260815-visible-scrollbars"></script>
+  <script>document.querySelector('#bars').addEventListener('change', setSongLength);document.querySelector('#zipBtn').addEventListener('click', exportSeqZip);document.querySelector('#trackAmpInput').addEventListener('change', updateSelectedAmp);</script>
+</body>
+</html>
