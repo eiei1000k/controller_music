@@ -1,4 +1,4 @@
-export const COLORS = ['#b9f67b','#77cdd2','#e3b97c','#c6a0e9','#ed9f9f','#82b8ee','#dfd37d'];
+export const COLORS = ['#00c3e3','#ff4554'];
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 export const DRUMS = ['H','S','T','K'];
 let serial = 0;
