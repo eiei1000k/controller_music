@@ -38,6 +38,10 @@ cargo run --release -- studio
 
 「インスペクター」で左パネルの表示を切り替えられます。全パート概要とピアノロールは、それぞれ横方向のズームを調整できます。
 
+パネルの境界にマウスを合わせるとリサイズカーソルに変わります。ドラッグでインスペクター幅、トラック一覧幅、トラック／ピアノロールの高さ比率、音符設定欄の幅を変更できます。ダブルクリックで該当の比率を初期値に戻せます。境界にTabキーでフォーカスした場合は矢印キーでも調整できます。ドラッグ中のEscは変更を取り消します。
+
+上部の「PC試聴音量」は0〜100%で調整でき、0%でミュートになります。試聴中にも変更でき、Joy-Conの振動強度や保存する楽譜には影響しません。パネル比率と試聴音量は、このブラウザーの同じURLで次回も復元します。
+
 | 操作 | 方法 |
 |---|---|
 | 音符を配置 | ピアノロールの空白をクリック |
@@ -154,7 +158,7 @@ cargo run --release -- play songs/notes_test.json
 
 cargo test
 cargo clippy --all-targets -- -D warnings
-node --test tests/model.test.js
+node --test tests/*.test.js
 cargo build
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```

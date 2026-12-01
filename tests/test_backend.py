@@ -118,7 +118,7 @@ class Backend(unittest.TestCase):
 
     def test_studio_assets_library_and_validation(self):
         with self.server():
-            for path in ('/', '/app.js', '/model.js', '/style.css'):
+            for path in ('/', '/app.js', '/model.js', '/controls.js', '/style.css'):
                 self.assertEqual(self.request('GET', path)[0], 200)
             self.assertEqual(len(self.json('GET', '/api/songs')), 10)
             self.assertEqual(self.request('GET', '/', host='evil.test')[0], 400)

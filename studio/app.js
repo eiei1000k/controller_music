@@ -1,4 +1,5 @@
 import {COLORS,DRUMS,id,midiName,pitchMidi,fromSong,toSong,fits,blankSong,nextDevice,secondsToBeats} from './model.js';
+import {setupControls,createPreviewOutput} from './controls.js';
 
 const $=s=>document.getElementById(s), canvas=$('roll'), ctx=canvas.getContext('2d'), scroller=$('roll-scroller');
 const arrange=$('arrange'), arrangeCtx=arrange.getContext('2d'), arrangeScroller=$('arrange-scroller');
@@ -9,6 +10,11 @@ let model=fromSong(blankSong()), active=0, selected=null, undo=[], redo=[], know
 let zoom=64, grid=.25, running=false, previewing=false, audio=null, previewTimer=null, oscillators=new Set();
 let previewStart=0, score=null, previewIndexes=[], playBeat=null, frame=null, pending=false, playbackMeta=null;
 let hardwareClock={elapsed:0,at:0,state:'preparing',duration:0};
+let previewOutput=null;
+const controls=setupControls({
+  onVolume(value){previewOutput?.setVolume(value);},
+  onStorageError(){message('パネル比率と試聴音量を保存できません。この画面では引き続き使用できます。',true);}
+});
 const track=()=>model.tracks[active], note=()=>track()?.events.find(n=>n.id===selected);
 function trackColor(t,index=0){return t.device.startsWith('L')?COLORS[0]:t.device.startsWith('R')?COLORS[1]:COLORS[index%COLORS.length];}
 function selectTrack(index){active=index;selected=null;render();viewStart();}
@@ -314,14 +320,15 @@ function scheduleAudio(){
       const oscillator=audio.createOscillator(),gain=audio.createGain();oscillator.type='triangle';oscillator.frequency.value=e.hz;
       const attack=Math.min(.006,(end-start)/3),release=Math.min(.012,(end-start)/3),level=Math.min(e.amp,.35)*.25/Math.sqrt(score.timelines.length);
       gain.gain.setValueAtTime(0,start);gain.gain.linearRampToValueAtTime(level,start+attack);gain.gain.setValueAtTime(level,end-release);gain.gain.linearRampToValueAtTime(0,end);
-      oscillator.connect(gain);gain.connect(audio.destination);oscillators.add(oscillator);oscillator.onended=()=>{oscillators.delete(oscillator);oscillator.disconnect();gain.disconnect();};oscillator.start(start);oscillator.stop(end+.005);
+      oscillator.connect(gain);gain.connect(previewOutput.node);oscillators.add(oscillator);oscillator.onended=()=>{oscillators.delete(oscillator);oscillator.disconnect();gain.disconnect();};oscillator.start(start);oscillator.stop(end+.005);
     }
   });
 }
 on('preview','click',async()=>{
   if(running||pending)return;pending=true;render();
   try{
-    audio??=new AudioContext();await audio.resume();
+    if(!audio){audio=new AudioContext();previewOutput=createPreviewOutput(audio,controls.getVolume());}
+    await audio.resume();
     score=await api('/api/compile',toSong(model));playbackMeta=structuredClone(model.meta);
     previewIndexes=score.timelines.map(()=>0);previewStart=audio.currentTime+.08;previewing=true;running=true;pending=false;
     scheduleAudio();previewTimer=setInterval(scheduleAudio,25);render();animate();message('PCで音程を試聴しています。実機の音色は再現していません。');

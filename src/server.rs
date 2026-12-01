@@ -245,6 +245,10 @@ pub fn serve(port: u16) -> Result<()> {
                     "text/javascript; charset=utf-8",
                     include_str!("../studio/model.js"),
                 )),
+                "/controls.js" => Some((
+                    "text/javascript; charset=utf-8",
+                    include_str!("../studio/controls.js"),
+                )),
                 "/style.css" => Some((
                     "text/css; charset=utf-8",
                     include_str!("../studio/style.css"),
