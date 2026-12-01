@@ -1,0 +1,78 @@
+name: Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARGO_TARGET_DIR: target/windows
+      CARGO_BUILD_TARGET: x86_64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add clippy rustfmt
+          rustup target add x86_64-pc-windows-msvc
+      - name: Validate PowerShell 5.1 scripts
+        shell: powershell
+        run: |
+          Get-ChildItem scripts/*.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+      - name: Rust checks
+        run: |
+          cargo fmt --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --locked --all-targets -- -D warnings
+          exit $LASTEXITCODE
+      - name: UI model tests
+        run: node --test tests/model.test.js tests/controls.test.js
+      - name: Build Windows executable
+        run: cargo build --locked --release
+      - name: Studio HTTP and portable path test
+        run: |
+          $env:CM_STUDIO_BIN = Join-Path $PWD 'target/windows/x86_64-pc-windows-msvc/release/controller-music.exe'
+          python -m unittest discover -s tests -p test_studio_http.py -v
+      - name: Install and load official HIDAPI
+        shell: powershell
+        run: |
+          & ./scripts/Install-HidApi.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          & ./target/windows/x86_64-pc-windows-msvc/release/controller-music.exe devices
+          exit $LASTEXITCODE
+      - name: Assemble portable folder
+        run: |
+          New-Item -ItemType Directory -Path dist/Controller-Music-Windows-x64 | Out-Null
+          Copy-Item target/windows/x86_64-pc-windows-msvc/release/controller-music.exe dist/Controller-Music-Windows-x64/
+          Copy-Item target/windows/x86_64-pc-windows-msvc/release/hidapi.dll dist/Controller-Music-Windows-x64/
+          Copy-Item target/windows/x86_64-pc-windows-msvc/release/HIDAPI-LICENSE.txt dist/Controller-Music-Windows-x64/
+          Copy-Item songs dist/Controller-Music-Windows-x64/ -Recurse
+          Copy-Item README.md dist/Controller-Music-Windows-x64/
+          Copy-Item scripts/Start-Portable.cmd dist/Controller-Music-Windows-x64/Start-Studio.cmd
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Controller-Music-Windows-x64
+          path: dist/Controller-Music-Windows-x64/
+          if-no-files-found: error

@@ -10,15 +10,19 @@ fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str).unwrap_or("studio") {
         "studio" => {
-            let port = args
-                .get(1)
+            let options: Vec<_> = args.iter().skip(1).filter(|arg| *arg != "--open").collect();
+            if options.len() > 1 {
+                return Err("studio [port] [--open] を指定してください".into());
+            }
+            let port = options
+                .first()
                 .map(|s| {
                     s.parse::<u16>()
                         .map_err(|_| "ポート番号が不正です".to_owned())
                 })
                 .transpose()?
                 .unwrap_or(8765);
-            server::serve(port)
+            server::serve_with_browser(port, args.iter().any(|arg| arg == "--open"))
         }
         "devices" => {
             println!(
@@ -51,7 +55,7 @@ fn run() -> Result<()> {
             Ok(())
         }
         "help" | "--help" | "-h" => {
-            println!("Controller Music\n  controller-music studio [port]  編集画面 (既定:8765)\n  controller-music devices        実機一覧\n  controller-music check song.json 楽譜検証\n  controller-music play song.json  実機演奏");
+            println!("Controller Music\n  controller-music studio [port] [--open]  編集画面 (既定:8765)\n  controller-music devices        実機一覧\n  controller-music check song.json 楽譜検証\n  controller-music play song.json  実機演奏");
             Ok(())
         }
         _ => Err("不明なコマンドです。--help を参照してください".into()),

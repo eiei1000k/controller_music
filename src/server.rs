@@ -205,6 +205,36 @@ fn api(request: &Request, player: &mut Player, paths: &[PathBuf]) -> Result<Valu
 }
 
 pub fn serve(port: u16) -> Result<()> {
+    serve_with_browser(port, false)
+}
+
+fn open_browser(port: u16) -> std::io::Result<()> {
+    let url = format!("http://127.0.0.1:{port}");
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = std::process::Command::new("cmd.exe");
+        command.args(["/d", "/c", "start", "", &url]);
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = {
+        let mut command = std::process::Command::new(if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        });
+        command.arg(&url);
+        command
+    };
+    // Reap the short-lived browser launcher without blocking the HTTP loop.
+    let mut child = command.spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+pub fn serve_with_browser(port: u16, browser: bool) -> Result<()> {
     let listener = TcpListener::bind(("127.0.0.1", port))
         .map_err(|e| format!("ポート{port}を開けません: {e}"))?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
@@ -216,6 +246,12 @@ pub fn serve(port: u16) -> Result<()> {
             let local = PathBuf::from("songs");
             if local.is_dir() {
                 local
+            } else if let Some(bundled) = std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.parent().map(|dir| dir.join("songs")))
+                .filter(|dir| dir.is_dir())
+            {
+                bundled
             } else {
                 PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("songs")
             }
@@ -223,6 +259,11 @@ pub fn serve(port: u16) -> Result<()> {
     let paths = song_paths(&root);
     let mut player = Player::default();
     println!("Controller Music Studio: http://127.0.0.1:{port}\nCtrl+C で停止します。");
+    if browser {
+        if let Err(error) = open_browser(port) {
+            eprintln!("ブラウザーを開けません: {error}。上記URLを手動で開いてください。");
+        }
+    }
     while !shutting_down() {
         let (mut stream, _) = match listener.accept() {
             Ok(s) => s,

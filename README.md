@@ -32,6 +32,41 @@ cargo run --release -- studio
 
 別のポートを使う場合は `studio 8766` のように指定してください。HTML・CSS・JavaScriptは実行ファイルに埋め込まれるため、画面を変更した後は再ビルドが必要です。
 
+### Windowsで起動する（x64）
+
+Windows用の起動スクリプトを用意しています。Macで生成した実行ファイルはWindowsでは動作しません。リポジトリの変更をWindows側にも反映してから実行してください。
+
+1. [Rust公式インストーラー](https://rust-lang.org/install)でRustを導入します。必要と表示されたらVisual StudioのC++ビルドツールとWindows SDKも導入します。Visual Studio Installerでは「C++によるデスクトップ開発」を選択してください。
+2. PowerShellで次を実行します。フォルダー名 `ploject` は指定された名前のままです。
+
+```powershell
+Set-Location 'C:\Users\PC_User\.vscode\ploject\controller_music'
+.\Start-Studio.cmd
+```
+
+起動時にRustソースと埋め込み画面の更新をビルドし、既定のブラウザーを開きます。ビルド先は `target\windows\x86_64-pc-windows-msvc\release` です。起動したコンソールを残し、終了するときは `Ctrl+C` を押してください。ブラウザーだけを閉じてもサーバーは終了しません。
+
+```powershell
+# 既にビルド済みのものを再ビルドせず起動
+.\Start-Studio.cmd -NoBuild
+# 別ポートで起動（自動保存も別になります）
+.\Start-Studio.cmd -Port 8766
+# ブラウザーを自動で開かない
+.\Start-Studio.cmd -NoBrowser
+```
+
+PC試聴・編集には追加のDLLは不要です。Joy-Conを使う場合は、一度次を実行します。
+
+```powershell
+.\Setup-JoyCon.cmd
+```
+
+HIDAPI公式リリースの **0.15.0** をHTTPSで取得し、PEヘッダーでx64版を確認して、DLLとライセンスを実行ファイルの隣に配置します。ダウンロードにはインターネット接続が必要です。WindowsのBluetooth設定でJoy-Conをペアリングし、Studioの「接続確認」を押してください。DLLを更新するときはStudioを終了してから実行します。
+
+`Start-Studio.cmd` と `Setup-JoyCon.cmd` は、そのPowerShellプロセスだけに実行ポリシーを指定します。システム全体の設定は変更しません。組織の管理ポリシーで実行が禁止されている場合は、管理者の指示に従ってください。
+
+`.github/workflows/windows.yml` は、WindowsでRustのビルド・テスト、画面モデルのテスト、HTTP API、空白／日本語を含む配置先、HIDAPIの読み込みを検証します。GitHub Actionsで成功すると、`Controller-Music-Windows-x64` アーティファクトを取得できます。展開後の `Start-Studio.cmd` で起動でき、この配布版の利用にはRust・Python・Node.jsは不要です。配布版の別ポート指定は `Start-Studio.cmd 8766` です。CI設定の追加のみで、Windows上での実行結果や実機演奏の確認を意味するものではありません。
+
 ## 操作
 
 画面はLogic Proを参考に、上部のトランスポート、左側のインスペクター、上段の全パート概要、下段のピアノロールで構成しています。Joy-Con Lはネオンブルー、Rはネオンレッドで表示します。概要のパートをクリックすると、下段でそのパートの音符を編集できます。概要は選択・確認用で、リージョンの移動や分割には対応していません。
@@ -100,7 +135,7 @@ Nintendo VID `0x057E` の初代Joy-Con L (`0x2006`) / R (`0x2007`) / Proコン�
 
 ## 曲データの互換性
 
-従来の `notes` / `sequence` / `sequence_file` に対応しています。既存曲は `songs/` から読み込みます。別フォルダーを使う場合は `CONTROLLER_MUSIC_SONGS` を指定してください。
+従来の `notes` / `sequence` / `sequence_file` に対応しています。既存曲は作業フォルダーの `songs/`、実行ファイルの隣の `songs/`、ビルド時のリポジトリの `songs/` の順で探索します。別フォルダーを使う場合は `CONTROLLER_MUSIC_SONGS` を指定してください。この環境変数は探索先より優先します。
 
 ```json
 {

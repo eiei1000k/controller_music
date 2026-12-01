@@ -3,3 +3,4 @@ __pycache__/
 target/
 .cargo-build/
 .venv/
+dist/
