@@ -1,208 +1,170 @@
-<div align="center">
+# Controller Music Studio
 
-# Controller Music
+Joy-Con / Nintendo Switch ProコントローラーのHD振動で音楽を演奏する、専用ビジュアルシーケンサーです。
 
-Joyconを楽器にして演奏するためのソフトウェアです。</br>
-JoyconのHD振動機能を利用して、音を鳴らすことができます。
+バックエンドは **Rust**、編集画面は **HTML / CSS / JavaScript + Canvas**。Rust版の実行にPythonやNode.jsは不要です。ブラウザーから操作し、音符の配置・パート割り当て・曲の保存・演奏をコード編集なしで行えます。
 
-</div>
+初版の編集画面とRustエンジンを実装しています。macOSでビルド・オフラインテスト済みです。実機演奏、Windowsでの実行、ブラウザー上での操作は未検証です。開発時の実行環境ではローカルポートの待ち受けが禁止されているため、HTTP統合テストはスキップされています。
 
-<p align="center" style="text-align: center;">
-    <!-- 動作保証OS -->
-    <img src="https://img.shields.io/badge/OS-Windows10%2F11-blue?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10/11">
-    <!-- 動作保証Pythonバージョン -->
-    <img src="https://img.shields.io/badge/Python-3.10%2B-blue?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10+">
-    <!-- 動作保証コントローラー -->
-    <img src="https://img.shields.io/badge/Controller-Joycon(First Generation)-red?style=for-the-badge&logo=nintendo-switch&logoColor=white" alt="Joycon">
-</p>
+## 起動
 
-## 保障動作条件
+ビルドにはRustのstableツールチェーンとOSのCリンカーが必要です。初回ビルドでは依存パッケージ取得のためインターネット接続が必要です。
 
-- Windows 10/11
-- Python 3.10以上
-- Joycon (Switch1)　一組
-  
-  
-## 環境構築
-venvを使用して、Pythonの仮想環境を作成することを推奨します。
+リポジトリのルートで実行します。
 
-```bash
-python -m venv .venv
+```sh
+cargo run --release -- studio
 ```
 
-必須ライブラリ hidapi をインストールします。
+ブラウザーで **http://127.0.0.1:8765** を開きます。終了は起動したターミナルで `Ctrl+C` です。
 
-このプロジェクトでは `hidapi` を使用します。`hid` パッケージが同時に入っていると、Windows で `hidapi.dll` の読み込みに失敗して再生できないことがあります。先に `hid` を削除してから `hidapi` のみを入れてください。
+一度ビルドした後は、実行ファイルだけで起動できます。
 
-```bash
-python -m pip uninstall -y hid
-python -m pip install --upgrade pip
+```sh
+# macOS / Linux
+./target/release/controller-music studio
+```
+
+```powershell
+# Windows
+.\target\release\controller-music.exe studio
+```
+
+別のポートを使う場合は `studio 8766` のように指定してください。HTML・CSS・JavaScriptは実行ファイルに埋め込まれるため、画面を変更した後は再ビルドが必要です。
+
+## 操作
+
+| 操作 | 方法 |
+|---|---|
+| 音符を配置 | ピアノロールの空白をクリック |
+| 音程・位置を変更 | 音符をドラッグ。または右の「NOTE DETAILS」で編集 |
+| 音符の長さを変更 | 音符の右端をドラッグ。または長さを数値入力 |
+| 音符を削除 | 右クリック、Delete、または削除ボタン |
+| パートを増やす | 「パートを追加」 |
+| 実機を割り当て | パート設定の「出力先」で L1 / R1 / P1 などを選択 |
+| パーカッション | 表示モードを切り替え、K / S / H / T を配置 |
+| テンポ変更 | BPM欄、またはTEMPO MAPの「テンポ変更」 |
+| PCで音程確認 | 「PC試聴」。音色は実機の再現ではありません |
+| 実機で演奏 | Bluetooth接続 → 「接続確認」 → 「Joy-Con演奏」 |
+| 保存 | 「JSONを保存」。外部SEQ不要の自己完結した楽譜をダウンロード |
+| 読み込み | 「開く」でJSONを選択、またはSONG LIBRARYから既存曲を選択 |
+| 元に戻す | Ctrl/Cmd + Z。やり直しはCtrl/Cmd + Shift + Z |
+| 試聴／停止 | Space |
+
+- ブラウザーのローカルストレージにも自動保存します。ブラウザーデータ削除・異なるポートやブラウザーへの切り替えで引き継げなくなるため、保存用にはJSONを書き出してください。
+- 演奏中の編集は停止後に行ってください。初版は曲の先頭からの再生・停止に対応します。
+- ピアノロールの小節線は4/4表示です。音符の長さ・テンポ位置は四分音符を1拍とします。
+- 1台につき1パート・同時1音です。和音は複数のコントローラーに分配してください。
+- Proコントローラーの左右には同じ振動を送ります。左右独立パートには未対応です。
+- 音域別の振幅補正をONにすると実際の振幅は最大0.35になります。
+- MIDI入出力、オーディオ録音、VST、ミキサー、ループ／途中再生はまだ実装していません。
+
+## 実機用のHIDAPI
+
+Rustエンジンは[HIDAPI](https://github.com/libusb/hidapi)の共有ライブラリを直接呼び出します。Pythonの`hidapi`パッケージはRust版では使用しません。共有ライブラリがない場合でも編集とPC試聴は使用できます。
+
+### macOS
+
+Homebrewを使用する場合:
+
+```sh
+brew install hidapi
+```
+
+標準の探索先は `/opt/homebrew/lib/libhidapi.dylib`、`/usr/local/lib/libhidapi.dylib`、実行ファイルと同じフォルダーです。
+
+### Windows
+
+[HIDAPI公式リリース](https://github.com/libusb/hidapi/releases)から実行ファイルのアーキテクチャに合う `hidapi.dll` を入手し、`controller-music.exe` と同じフォルダーに配置します。`hid.dll` は別のライブラリです。
+
+### Linux / 独自の配置
+
+Linuxでは `libhidapi-hidraw.so.0` または `libhidapi-libusb.so.0` をシステムに導入し、必要なHIDデバイスアクセス権を設定してください。Linuxでの実機動作は未検証です。
+
+共通して環境変数 `CONTROLLER_MUSIC_HIDAPI` に共有ライブラリのフルパスを指定できます。
+
+Nintendo VID `0x057E` の初代Joy-Con L (`0x2006`) / R (`0x2007`) / Proコントローラー (`0x2009`) を検出します。Joy-Con 2は対応対象に含めていません。デバイス名はパス順に付くため、再接続後に割り当てを確認してください。
+
+## 曲データの互換性
+
+従来の `notes` / `sequence` / `sequence_file` に対応しています。既存曲は `songs/` から読み込みます。別フォルダーを使う場合は `CONTROLLER_MUSIC_SONGS` を指定してください。
+
+```json
+{
+  "title": "Example",
+  "bpm": 120,
+  "division": 16,
+  "default_amp": 0.18,
+  "amp_compensation": true,
+  "tracks": [
+    {
+      "name": "Melody",
+      "device": "L1",
+      "notes": [
+        {"note": "C4", "length": 4},
+        {"note": "R", "length": 2},
+        {"note": "G4", "length": 2}
+      ]
+    }
+  ]
+}
+```
+
+- `division` は全音符の分割数です。`division: 16` なら `length: 4` が四分音符1拍になります。
+- 音名は `C4` / `C#4` / `Db4`、休符は `R` / `REST`、打楽器は `K` / `S` / `H` / `T` です。
+- sequenceの例: `C4:4 R:2 G4:2 |`。`;` と `//` 以降はコメントです。
+- `sequence_file` は曲JSONのフォルダーを基準に解決します。安全上、そのフォルダー外のファイルは読めません。
+- ブラウザーの「開く」で選択するJSONは `notes` またはインライン`sequence`を使用してください。外部SEQを参照する曲は `songs/` に配置してSONG LIBRARYから開きます。
+- 旧名 `L` / `R` / `P` は `L1` / `R1` / `P1` に正規化します。
+- `assignment` の文字列エイリアスは読み込み時に解決します。従来の `pair_1: [...]` は割り当て処理には使用しません。
+- `tempo_map: [{"at": 0, "bpm": 120}, {"at": 16, "bpm": 90}]` で途中のテンポ変更を指定できます。`at` の単位は四分音符の拍です。
+- `amp` と `amp_compensation` は曲・パート・音符単位で指定できます。
+- 同一デバイスへのトラック重複、無効なBPMや長さなどはエラーにします。最大64パート・100,000音符・1時間です。
+
+## 構成と負荷の抑制
+
+| ファイル | 責務 |
+|---|---|
+| `src/engine.rs` | 読み込み、正規化、楽譜検証、発音イベント生成 |
+| `src/device.rs` | HIDAPI共有ライブラリ、振動パケット、デバイスの解放 |
+| `src/player.rs` | 専用スレッドでの演奏、停止、持続音の更新 |
+| `src/server.rs` | ループバック専用HTTPと画面/APIの提供 |
+| `src/main.rs` | Studio / devices / check / play のCLI |
+| `studio/` | 依存パッケージ不要の編集画面と曲編集モデル |
+| `tests/` | 編集モデル、Python互換性、模擬HIDの異常系テスト |
+
+演奏前に音名解析・タイムライン生成・振動パケット生成を済ませます。演奏スレッドでは準備したイベントを参照して送信し、画面処理やJSON解析を行いません。同音の再発音待ちをデバイスごとに管理し、他デバイスの送信を一律に待たせません。
+
+送信判定は5ms周期、持続音の更新は15ms周期です。OSやBluetoothの遅延を保証する値ではありません。遅れた場合は過去のtickを大量に追いかけず、次回の判定へ進みます。画面は表示範囲をCanvasで描画し、停止中は連続アニメーションしません。
+
+UIは既存ブラウザーで表示します。Rust実行ファイルの容量はブラウザーのメモリー消費を含みません。実機でのCPU・メモリー・タイミング測定は今後必要です。
+
+通常終了、停止要求、デバイスオープン失敗、送信失敗で、開いたデバイスにニュートラル振動を送って閉じます。切断されたデバイスへの停止信号の到達や、プロセス強制終了時の後処理は保証できません。
+
+## CLI / 検証
+
+```sh
+cargo run --release -- devices
+cargo run --release -- check songs/notes_test.json
+cargo run --release -- play songs/notes_test.json
+
+cargo test
+cargo clippy --all-targets -- -D warnings
+node --test tests/model.test.js
+cargo build
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+Node.jsとPythonは上記の開発用テストでのみ使用します。Python互換性テストは全既存曲の発音イベントを比較します。macOS/LinuxのCコンパイラーがある環境では、テスト専用の模擬HIDライブラリで自然終了・停止・接続途中の失敗・送信失敗時の解放も確認します。HTTP統合テストはローカル待ち受けが許可された環境で実行してください。
+
+## 従来のPython版
+
+`main.py` / `music_engine.py` / `joycon_device.py` は互換性確認と移行用に残しています。従来どおり使う場合のみ `hidapi` Pythonパッケージを導入してください。
+
+```sh
 python -m pip install hidapi
+python main.py --list-devices
+python main.py songs/notes_test.json
 ```
 
-`Unable to load any of the following libraries ... hidapi.dll` が出る場合は、`hid` パッケージが競合している可能性が高いです。上の手順を再実行してください。
-  
-  
-## 使い方
-
-### 1. PCにJoyconを接続
-<div style="font-size: 1.1em; margin-top: 20px;">
-    Joyconのペアリングモードを有効にした状態で、PCのBluetooth設定からJoyconを選択して接続します。
-</div>
-
-### 2. 正常にJoyconが接続されているかの確認
-<div style="font-size: 1.1em; margin-top: 20px;">
-    main.pyの31行目に再生したい曲のJSONファイルが指定されています(初期はnotes_test.json)。</br>
-    main.pyを実行して、Joyconから音が鳴るか確認します。
-</div>
-
-### 3. 曲のJSONファイルを編集して、オリジナルの曲を作ってみる
-<div style="font-size: 1.1em; margin-top: 20px; margin-bottom: 20px;">
-    songsフォルダ内にJSONファイルを作成して、曲の情報を記述します。</br>
-    JSONファイルの構造は、notes_test.jsonやsequence_test.jsonを参考にしてください。</br>
-    サンプルとして、family_mart.json、night_of_nights.jsonも確認できます。
-</div>
-
-notes記述の例<br>
-[notes_test.json](songs/notes_test.json)
-  
-sequence記述の例<br>
-[sequence_test.json](songs/sequence_test.json)
-  
-note記法でのサンプル曲（ファミリーマートの入店音）<br>
-[family_mart.json](songs/family_mart.json)
-
-sequence記法でのサンプル曲（ナイト オブ ナイツ）<br>
-[night_of_nights.json](songs/night_of_nights/night_of_nights.json)<br>
-[night_of_nights_L.seq](songs/night_of_nights/night_of_nights_L.seq)<br>
-[night_of_nights_R.seq](songs/night_of_nights/night_of_nights_R.seq)
-
-<div style="font-size: 1.1em; margin-top: 20px;">
-    曲の情報を記述したら、main.pyの31行目に作成したJSONファイルのパスを指定して、main.pyを実行します。
-</div>
-
-```bash
-python main.py
-```
-
-  
-  
-## 曲ファイルの構造
-曲のJSONファイルは、以下のような構造になっています。
-
-### notes記述
-
-```json
-{
-  "title": "曲のタイトル",
-  "bpm": BPMの値,
-  "division": 1拍を何分割するか,
-  "default_amp": 初期音量の倍率(振動の強さ),
-  "assignment": {
-    "pair_1": ["L", "R"] // Joyconのペア1に割り当てるデバイスのリスト
-  },
-  "tracks": [
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "notes": [
-            { "note": "音符の名前（例: C4, D4, E4）", "length": 音符の長さ(divisionの分割数で表す) } // notes記述の場合
-            { "note": "音符の名前（例: C4, D4, E4）", "length": 音符の長さ(divisionの分割数で表す) }
-      ]
-    },
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "notes": [
-            { "note": "音符の名前（例: C4, D4, E4）", "length": 音符の長さ(divisionの分割数で表す) } // notes記述の場合
-            { "note": "音符の名前（例: C4, D4, E4）", "length": 音符の長さ(divisionの分割数で表す) }
-      ]
-    }
-  ]
-}
-```
-  
-  
-### sequence記述
-
-```json
-{
-  "title": "曲のタイトル",
-  "bpm": BPMの値,
-  "division": 1拍を何分割するか,
-  "default_amp": 初期音量の倍率(振動の強さ),
-  "assignment": {
-    "pair_1": ["L", "R"] // Joyconのペア1に割り当てるデバイスのリスト
-  },
-  "tracks": [
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "sequence": "音符と休符を組み合わせた文字列（例: C4:2 R:1 D4:2）" // sequence記述の場合
-    },
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "sequence": "音符と休符を組み合わせた文字列（例: C4:2 R:1 D4:2）" // sequence記述の場合
-    }
-  ]
-}
-```
-  
-  
-### sequence記述(.seq)別ファイルで楽譜を管理する場合
-
-```json
-{
-  "title": "曲のタイトル",
-  "bpm": BPMの値,
-  "division": 1拍を何分割するか,
-  "default_amp": 初期音量の倍率(振動の強さ),
-  "assignment": {
-    "pair_1": ["L", "R"] // Joyconのペア1に割り当てるデバイスのリスト
-  },
-  "tracks": [
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "sequence_file": "音符と休符を組み合わせた文字列を記述したファイルへのパス（例: songs/night_of_nights/night_of_nights_L.seq）" // sequence_fileを指定して、別ファイルでシーケンスを管理する場合
-    },
-    {
-      "name": "パートの名前",
-      "device": "使用するデバイスの名前",
-      "amp": 音量の倍率(振動の強さ),
-      "sequence_file": "音符と休符を組み合わせた文字列を記述したファイルへのパス（例: songs/night_of_nights/night_of_nights_R.seq）" // sequence_fileを指定して、別ファイルでシーケンスを管理する場合
-    }
-  ]
-}
-```
-  
-  
-### .seqファイルの構造
-  
-.seqファイルは、音符と休符を組み合わせた文字列で楽譜を表現します。音符の名前と長さを「:」で区切り、音符と休符をスペースで区切ります。
-例: `C4:2 R:1 D4:2`は、C4の音符を2分割の長さで鳴らし、その後1分割の休符を挟んで、D4の音符を2分割の長さで鳴らすことを意味します。
-これをLとRの2つの.seqファイルで管理することで、複雑な楽曲も表現できます。
-
-```txt
-C4:2 R:1 D4:2 E4:4 F4:2 R:2 |
-G4:1 R:1 A4:1 R:1 B4:2 |
-```
-  
-  
-## 注意事項
-- JoyconのHD振動は高振幅では不安定なことが多いです。デバイスへの負荷を考慮して、ampを0.3前後に設定することを推奨します。
-- Joycon以外にBluetooth機器を接続している場合、HD振動が正常に動作しないことがあります。可能であれば、Joycon以外のBluetooth機器は切断して使用してください。
-- Windows側で他アプリケーションがJoyconを使用している場合、HD振動が正常に動作しないことがあります。可能であれば、他のアプリケーションを終了して使用してください。
-  
-  
-## 今後の予定
-- MIDIファイルの読み込み機能の実装
-- 音符の種類の追加（スタッカートなど）
-- 疑似パーカッションの実装
-- 複数のJoyconを同時に使用する機能の実装
+従来CLIの既定曲は7台構成の`bubble`です。旧曲の`L` / `R`自動変換はRust版で実装しており、旧Python版には反映していません。
